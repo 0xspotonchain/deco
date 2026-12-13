@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>deco.flop Decryptor — Offline</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--card:#151a24;--line:#2a3347;--txt:#eef2f8;--mut:#9aa7bd;--gold:#f5c542;--red:#ff6b6b;--ok:#51cf66}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:20px 14px 48px}
+main{max-width:760px;margin:auto}h1{font-size:26px;margin:8px 0 4px}.gold{color:var(--gold)}
+.sub{color:var(--mut);line-height:1.5}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.warn{border-color:#5c2b2b;background:#241416}.warn b{color:var(--red)}
+label{display:block;font-weight:650;margin:16px 0 8px}label:first-child{margin-top:0}
+input[type=file],input[type=password],input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0e1320;color:var(--txt);font-size:16px}
+.row{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:14px;font-weight:400}
+button{border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:750;background:var(--gold);color:#171106;width:100%;margin-top:18px}
+button:disabled{opacity:.45}button.copy{width:auto;margin:0;padding:9px 14px;font-size:14px;background:#26314a;color:var(--txt)}
+#status{margin-top:14px;line-height:1.5;white-space:pre-wrap}.err{color:var(--red)}.ok{color:var(--ok)}
+.entry{border-top:1px solid var(--line);padding:16px 0 4px}.entry:first-child{border:0}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.entry h2{font-size:17px;margin:0;word-break:break-all}.meta{color:var(--mut);font-size:13px;margin:6px 0 10px}
+pre{margin:0;background:#080b11;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.55;max-height:55vh}
+code{background:#0e1320;border:1px solid var(--line);border-radius:6px;padding:1px 5px}.hidden{display:none}
+</style></head><body><main>
+<h1><span class="gold">deco.flop</span> Decryptor</h1>
+<p class="sub">Offline decryptor for the FLOP wallet backup. Everything runs locally in this browser tab — no uploads, no network, no external files.</p>
+<section class="card warn"><b>⚠️ Never share the decrypted contents.</b>
+<div style="margin-top:6px;line-height:1.55">This backup contains wallet key material. Only decrypt on your own device, never send the password or output to anyone, and close this tab when finished. Anyone with the file <em>and</em> password controls the wallet.</div></section>
+<section class="card">
+<label for="file">1. Choose your <code>deco.flop</code> file</label>
+<input id="file" type="file">
+<div class="row" id="info" style="margin-top:10px">No file chosen. Renamed copies (.txt, .enc) work too — only contents matter.</div>
+<label for="pw">2. Enter the backup password</label>
+<input id="pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Your backup password">
+<label class="row" style="margin-top:10px"><input id="show" type="checkbox" style="width:auto"> Show password</label>
+<button id="go" disabled>Decrypt backup</button>
+<div id="status" role="status"></div>
+</section>
+<section class="card hidden" id="rcard"><h2 style="margin-top:0">Decrypted files</h2>
+<p class="sub">Expected: <code>flop-chat/keystore.json</code> and <code>flop-chat/vm-key</code>.</p>
+<div id="results"></div>
+<button id="clear" style="background:#26314a;color:var(--txt)">Clear decrypted contents</button></section>
+<section class="card"><h2 style="margin-top:0;font-size:18px">How it works</h2>
+<p class="sub">Reads OpenSSL <code>Salted__</code> header + 8-byte salt, derives key+IV via PBKDF2-SHA256 (200,000 iterations), AES-256-CBC decrypts with WebCrypto, unpacks the tar, shows each file with a copy button. Nothing leaves this device.</p>
+<p class="sub">Terminal equivalent:<br><code>openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in deco.flop | tar -xf -</code></p></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let bytes=null,name="";
+const status=(m,c)=>{$("status").textContent=m;$("status").className=c||""};
+const refresh=()=>{$("go").disabled=!(bytes&&$("pw").value)};
+$("file").addEventListener("change",async e=>{
+  const f=e.target.files[0];bytes=null;
+  if(!f){$("info").textContent="No file chosen.";refresh();return}
+  try{bytes=new Uint8Array(await f.arrayBuffer());name=f.name;
+    $("info").textContent=f.name+" — "+f.size.toLocaleString()+" bytes";status("");
+  }catch(err){status("Could not read file: "+err.message,"err")}
+  refresh();
+});
+$("pw").addEventListener("input",refresh);
+$("show").addEventListener("change",e=>{$("pw").type=e.target.checked?"text":"password"});
+$("clear").addEventListener("click",()=>{
+  $("results").innerHTML="";$("rcard").classList.add("hidden");$("pw").value="";refresh();
+  status("Cleared. Decrypted contents removed from this page.","ok");
+});
+async function decrypt(data,password){
+  if(data.length<32||new TextDecoder().decode(data.slice(0,8))!=="Salted__")
+    throw new Error("Not an OpenSSL salted file (missing Salted__ header). Pick the original deco.flop backup, not a decrypted/re-saved copy.");
+  const salt=data.slice(8,16),ct=data.slice(16);
+  if(!ct.length||ct.length%16)throw new Error("Encrypted length looks wrong — file may be truncated/corrupted.");
+  if(!crypto||!crypto.subtle)throw new Error("WebCrypto unavailable here. Open this file directly in Chrome on Android and retry.");
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const der=new Uint8Array(await crypto.subtle.deriveBits(
+    {name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},base,384));
+  const key=await crypto.subtle.importKey("raw",der.slice(0,32),{name:"AES-CBC"},false,["decrypt"]);
+  try{return new Uint8Array(await crypto.subtle.decrypt({name:"AES-CBC",iv:der.slice(32,48)},key,ct))}
+  catch(e){throw new Error("Decryption failed — wrong password or corrupted file. Check exact password/caps and retry.")}
+}
+const tstr=(b,s,l)=>{let e=s;while(e<s+l&&b[e])e++;return new TextDecoder().decode(b.slice(s,e)).trim()};
+function parseTar(b){
+  const out=[];let off=0;
+  while(off+512<=b.length){
+    const blk=b.slice(off,off+512);
+    if(blk.every(x=>!x))break;
+    let n=tstr(blk,0,100);const pre=tstr(blk,345,155);if(pre)n=pre+"/"+n;
+    const sz=parseInt(tstr(blk,124,12)||"0",8),type=String.fromCharCode(blk[156]||48);
+    if(!n||isNaN(sz))throw new Error("Decrypted, but tar inside looks damaged at offset "+off+".");
+    if(type==="0"||type==="\0")out.push({name:n,size:sz,data:b.slice(off+512,off+512+sz)});
+    off+=512+Math.ceil(sz/512)*512;
+  }
+  if(!out.length)throw new Error("Decrypted, but no files found inside tar.");
+  return out;
+}
+async function copy(text,btn){
+  try{await navigator.clipboard.writeText(text)}
+  catch(e){const t=document.createElement("textarea");t.value=text;t.style.cssText="position:fixed;opacity:0";
+    document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
+  btn.textContent="Copied ✓";setTimeout(()=>btn.textContent="Copy",1600);
+}
+$("go").addEventListener("click",async()=>{
+  $("go").disabled=true;$("results").innerHTML="";$("rcard").classList.add("hidden");
+  status("Decrypting locally… PBKDF2 200,000 iterations can take a few seconds on a phone.");
+  try{
+    const entries=parseTar(await decrypt(bytes,$("pw").value));
+    for(const en of entries){
+      const text=new TextDecoder().decode(en.data);
+      const wrap=document.createElement("div");wrap.className="entry";
+      const head=document.createElement("div");head.className="head";
+      const h=document.createElement("h2");h.textContent=en.name;
+      const btn=document.createElement("button");btn.className="copy";btn.textContent="Copy";
+      btn.onclick=()=>copy(text,btn);head.append(h,btn);
+      const meta=document.createElement("div");meta.className="meta";
+      meta.textContent=en.size.toLocaleString()+" bytes";
+      const pre=document.createElement("pre");pre.textContent=text;
+      wrap.append(head,meta,pre);$("results").appendChild(wrap);
+    }
+    $("rcard").classList.remove("hidden");
+    status("✅ Decrypted "+entries.length+" file(s) from "+name+". Keep private — clear when done.","ok");
+    $("rcard").scrollIntoView({behavior:"smooth"});
+  }catch(e){status("❌ "+e.message,"err")}
+  refresh();
+});
+</script></body></html>

@@ -1,0 +1,374 @@
+<!doctype html>
+<!--
+  DECO Vault Decryptor — combined offline decryptor
+  Opens, auto-detected:
+    1) deco.flop backup: OpenSSL Salted__ + PBKDF2-SHA256(200k) + AES-256-CBC, tar inside
+    2) ghostbird-vault v1: scrypt + AES-256-GCM (AAD ghostbird-vault-v1)
+    3) FLOP agent sealed wallet v1/v2: PBKDF2-SHA256 + AES-256-GCM
+  Single file, offline, no network code, no tracking, no external resources.
+  Credits: GhostBird Vault Decryptor v1.1.0 (NFSW GhostBird) + deco.flop decryptor. Built with Muse.
+-->
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>DECO Vault Decryptor — Offline</title>
+<style>
+:root{--bg:#0b0e14;--card:#151a24;--line:#2a3347;--txt:#eef2f8;--mut:#9aa7bd;--gold:#f5c542;--red:#ff6b6b;--ok:#51cf66}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:20px 14px 48px;line-height:1.5}
+main{max-width:760px;margin:auto}h1{font-size:26px;margin:8px 0 4px}.gold{color:var(--gold)}
+.sub{color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.warn{border-color:#5c2b2b;background:#241416}.warn b{color:var(--red)}
+label{display:block;font-weight:650;margin:16px 0 8px}label:first-child{margin-top:0}
+label .hint{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
+input[type=file],input[type=password],input[type=text],textarea{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0e1320;color:var(--txt);font-size:16px;font-family:inherit}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:13px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:14px;font-weight:400}
+button{border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:750;background:var(--gold);color:#171106;width:100%;margin-top:18px;min-height:2.75rem;cursor:pointer}
+button:disabled{opacity:.45}button.copy{width:auto;margin:0;padding:9px 14px;font-size:14px;background:#26314a;color:var(--txt);min-height:2.25rem}
+#status{margin-top:14px;white-space:pre-wrap}.err{color:var(--red)}.ok{color:var(--ok)}
+.entry{border-top:1px solid var(--line);padding:16px 0 4px}.entry:first-child{border:0}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.entry h2{font-size:17px;margin:0;word-break:break-all}.meta{color:var(--mut);font-size:13px;margin:6px 0 10px}
+pre{margin:0;background:#080b11;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.55;max-height:55vh}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:6px;background:#080b11;border:1px solid var(--line);border-radius:12px;padding:14px}
+.words span{font-family:ui-monospace,Menlo,monospace;font-size:14px}.words i{font-style:normal;color:var(--mut);font-size:12px;margin-right:6px}
+code{background:#0e1320;border:1px solid var(--line);border-radius:6px;padding:1px 5px}.hidden{display:none}
+</style></head><body><main>
+<h1><span class="gold">DECO</span> Vault Decryptor</h1>
+<p class="sub">One offline file for all three backups — format auto-detected. Nothing is uploaded; everything runs in this browser tab.</p>
+<section class="card warn"><b>⚠️ Never share decrypted contents or your password.</b>
+<div style="margin-top:6px">Output contains seed phrases / wallet keys. Only decrypt on your own device, ideally with Wi-Fi and mobile data off. Never screenshot it, never paste it into another site, press Clear and close the tab when done. Anyone with file <em>and</em> password controls the wallet.</div></section>
+<section class="card">
+<label for="file">1. Choose backup file
+<span class="hint"><code>deco.flop</code> (any extension) · <code>ghostbird.vault.json</code> · <code>wallet.sealed.json</code></span></label>
+<input id="file" type="file">
+<div class="row" id="info" style="margin-top:10px">No file chosen. Renamed copies work — only contents matter.</div>
+<label for="paste">…or paste vault JSON here <span class="hint">GhostBird / FLOP sealed only</span></label>
+<textarea id="paste" rows="4" spellcheck="false" placeholder='{"format":"ghostbird-vault","v":1,...} or {"v":2,"salt":"0x…","iv":"0x…","ct":"0x…"}'></textarea>
+<label for="pw">2. Password <span class="hint">The password set on that backup</span></label>
+<input id="pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Backup password">
+<label class="row" style="margin-top:10px"><input id="show" type="checkbox" style="width:auto"> Show password</label>
+<button id="go" disabled>Decrypt</button>
+<div id="status" role="status"></div>
+</section>
+<section class="card hidden" id="rcard"><h2 style="margin-top:0">Decrypted</h2>
+<div class="meta" id="detected"></div>
+<div id="results"></div>
+<button id="clear" style="background:#26314a;color:var(--txt)">Clear everything from this page</button></section>
+<section class="card"><h2 style="margin-top:0;font-size:18px">Formats</h2>
+<p class="sub">1) <b>deco.flop</b> — OpenSSL <code>Salted__</code>, PBKDF2-SHA256 200,000, AES-256-CBC, tar inside.<br>
+2) <b>ghostbird-vault v1</b> — scrypt, AES-256-GCM.<br>
+3) <b>FLOP sealed wallet v1/v2</b> — PBKDF2-SHA256, AES-256-GCM.</p>
+<p class="sub">Credits: GhostBird Vault Decryptor v1.1.0 (NFSW GhostBird) + deco.flop decryptor · Built with Muse</p></section>
+</main>
+<script>
+"use strict";
+// ---- GhostBird + FLOP sealed crypto (from GhostBirdVaultDecryptor v1.1.0) ---- (no DOM in this section). ----
+    // Format: ghostbird-vault v1 — scrypt(NFKC password, kdf.salt, N/r/p)
+    // -> AES-256-GCM with AAD "ghostbird-vault-v1", tag appended to ct.
+    var VAULT_AAD = 'ghostbird-vault-v1';
+
+    function b64decode(s) {
+      var bin = atob(String(s).replace(/\s+/g, ''));
+      var out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    // Salsa20/8 core on 16 little-endian words, in place. Written with local
+    // variables instead of array indexing: this runs ~2M times per vault, and
+    // locals keep it fast enough for a phone. Verified byte-for-byte against
+    // the straightforward indexed version, which itself was verified against
+    // a real GhostBird vault.
+    function salsa208Words(x) {
+      var x0 = x[0], x1 = x[1], x2 = x[2], x3 = x[3], x4 = x[4], x5 = x[5], x6 = x[6], x7 = x[7],
+          x8 = x[8], x9 = x[9], x10 = x[10], x11 = x[11], x12 = x[12], x13 = x[13], x14 = x[14], x15 = x[15];
+      var o0 = x0, o1 = x1, o2 = x2, o3 = x3, o4 = x4, o5 = x5, o6 = x6, o7 = x7,
+          o8 = x8, o9 = x9, o10 = x10, o11 = x11, o12 = x12, o13 = x13, o14 = x14, o15 = x15;
+      for (var round = 0; round < 4; round++) {
+        // column round
+        x4  ^= ((x0 + x12) << 7)   | ((x0 + x12) >>> 25);  x8  ^= ((x4 + x0) << 9)    | ((x4 + x0) >>> 23);
+        x12 ^= ((x8 + x4) << 13)   | ((x8 + x4) >>> 19);   x0  ^= ((x12 + x8) << 18)  | ((x12 + x8) >>> 14);
+        x9  ^= ((x5 + x1) << 7)    | ((x5 + x1) >>> 25);   x13 ^= ((x9 + x5) << 9)    | ((x9 + x5) >>> 23);
+        x1  ^= ((x13 + x9) << 13)  | ((x13 + x9) >>> 19);  x5  ^= ((x1 + x13) << 18)  | ((x1 + x13) >>> 14);
+        x14 ^= ((x10 + x6) << 7)   | ((x10 + x6) >>> 25);  x2  ^= ((x14 + x10) << 9)  | ((x14 + x10) >>> 23);
+        x6  ^= ((x2 + x14) << 13)  | ((x2 + x14) >>> 19);  x10 ^= ((x6 + x2) << 18)   | ((x6 + x2) >>> 14);
+        x3  ^= ((x15 + x11) << 7)  | ((x15 + x11) >>> 25); x7  ^= ((x3 + x15) << 9)   | ((x3 + x15) >>> 23);
+        x11 ^= ((x7 + x3) << 13)   | ((x7 + x3) >>> 19);   x15 ^= ((x11 + x7) << 18)  | ((x11 + x7) >>> 14);
+        // row round
+        x1  ^= ((x0 + x3) << 7)    | ((x0 + x3) >>> 25);   x2  ^= ((x1 + x0) << 9)    | ((x1 + x0) >>> 23);
+        x3  ^= ((x2 + x1) << 13)   | ((x2 + x1) >>> 19);   x0  ^= ((x3 + x2) << 18)   | ((x3 + x2) >>> 14);
+        x6  ^= ((x5 + x4) << 7)    | ((x5 + x4) >>> 25);   x7  ^= ((x6 + x5) << 9)    | ((x6 + x5) >>> 23);
+        x4  ^= ((x7 + x6) << 13)   | ((x7 + x6) >>> 19);   x5  ^= ((x4 + x7) << 18)   | ((x4 + x7) >>> 14);
+        x11 ^= ((x10 + x9) << 7)   | ((x10 + x9) >>> 25);  x8  ^= ((x11 + x10) << 9)  | ((x11 + x10) >>> 23);
+        x9  ^= ((x8 + x11) << 13)  | ((x8 + x11) >>> 19);  x10 ^= ((x9 + x8) << 18)   | ((x9 + x8) >>> 14);
+        x12 ^= ((x15 + x14) << 7)  | ((x15 + x14) >>> 25); x13 ^= ((x12 + x15) << 9)  | ((x12 + x15) >>> 23);
+        x14 ^= ((x13 + x12) << 13) | ((x13 + x12) >>> 19); x15 ^= ((x14 + x13) << 18) | ((x14 + x13) >>> 14);
+      }
+      x[0] = (x0 + o0) >>> 0;     x[1] = (x1 + o1) >>> 0;     x[2] = (x2 + o2) >>> 0;     x[3] = (x3 + o3) >>> 0;
+      x[4] = (x4 + o4) >>> 0;     x[5] = (x5 + o5) >>> 0;     x[6] = (x6 + o6) >>> 0;     x[7] = (x7 + o7) >>> 0;
+      x[8] = (x8 + o8) >>> 0;     x[9] = (x9 + o9) >>> 0;     x[10] = (x10 + o10) >>> 0;  x[11] = (x11 + o11) >>> 0;
+      x[12] = (x12 + o12) >>> 0;  x[13] = (x13 + o13) >>> 0;  x[14] = (x14 + o14) >>> 0;  x[15] = (x15 + o15) >>> 0;
+    }
+
+    // BlockMix over a Uint32Array of 32*r words, in place; tmp is 16 words,
+    // Y is 32*r words of scratch.
+    function blockMixWords(B, r, tmp, Y) {
+      var x = tmp;
+      x.set(B.subarray((2 * r - 1) * 16, 2 * r * 16));
+      for (var i = 0; i < 2 * r; i++) {
+        for (var j = 0; j < 16; j++) x[j] ^= B[i * 16 + j];
+        salsa208Words(x);
+        Y.set(x, i * 16);
+      }
+      for (var i = 0; i < r; i++) B.set(Y.subarray(2 * i * 16, (2 * i + 1) * 16), i * 16);
+      for (var i = 0; i < r; i++) B.set(Y.subarray((2 * i + 1) * 16, (2 * i + 2) * 16), (r + i) * 16);
+    }
+
+    function bytesToWordsLE(bytes) {
+      var words = new Uint32Array(bytes.length / 4);
+      for (var i = 0; i < words.length; i++) {
+        words[i] = (bytes[i * 4] | (bytes[i * 4 + 1] << 8) | (bytes[i * 4 + 2] << 16) | (bytes[i * 4 + 3] << 24)) >>> 0;
+      }
+      return words;
+    }
+
+    function wordsToBytesLE(words) {
+      var bytes = new Uint8Array(words.length * 4);
+      for (var i = 0; i < words.length; i++) {
+        bytes[i * 4] = words[i] & 0xff; bytes[i * 4 + 1] = (words[i] >>> 8) & 0xff;
+        bytes[i * 4 + 2] = (words[i] >>> 16) & 0xff; bytes[i * 4 + 3] = (words[i] >>> 24) & 0xff;
+      }
+      return bytes;
+    }
+
+    // ROMix in place on a Uint32Array of 32*r words. Yields to the event loop
+    // every 2048 steps so the page can repaint its progress text.
+    async function romixWords(X, N, r, onProgress) {
+      var blockWords = 32 * r;
+      var V = new Uint32Array(N * blockWords);
+      var tmp = new Uint32Array(16);
+      var Y = new Uint32Array(blockWords);
+      var total = 2 * N;
+      var step = 0;
+      var i, k;
+      for (i = 0; i < N; i++) {
+        V.set(X, i * blockWords);
+        blockMixWords(X, r, tmp, Y);
+        if ((++step & 2047) === 0) { if (onProgress) onProgress(step / total); await new Promise(function (res) { setTimeout(res, 0); }); }
+      }
+      var lastBlock = (2 * r - 1) * 16;
+      for (i = 0; i < N; i++) {
+        var j = X[lastBlock] % N; // Integerify: low word of the last block; exact for power-of-two N
+        var off = j * blockWords;
+        for (k = 0; k < blockWords; k++) X[k] ^= V[off + k];
+        blockMixWords(X, r, tmp, Y);
+        if ((++step & 2047) === 0) { if (onProgress) onProgress(step / total); await new Promise(function (res) { setTimeout(res, 0); }); }
+      }
+    }
+
+    async function scryptKey(password, salt, N, r, p, dkLen, onProgress) {
+      var pwBytes = new TextEncoder().encode(password.normalize('NFKC'));
+      var pwKey = await crypto.subtle.importKey('raw', pwBytes, 'PBKDF2', false, ['deriveBits']);
+      var B = new Uint8Array(await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: salt, iterations: 1, hash: 'SHA-256' }, pwKey, p * 128 * r * 8));
+      var words = bytesToWordsLE(B);
+      var blockWords = 32 * r;
+      for (var i = 0; i < p; i++) {
+        var chunk = words.subarray(i * blockWords, (i + 1) * blockWords);
+        await romixWords(chunk, N, r, onProgress ? function (f) { onProgress((i + f) / p); } : null);
+      }
+      return new Uint8Array(await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: wordsToBytesLE(words), iterations: 1, hash: 'SHA-256' }, pwKey, dkLen * 8));
+    }
+
+    function vaultFormatError(enc) {
+      if (!enc || typeof enc !== 'object') return true;
+      if (enc.format !== 'ghostbird-vault') return true;
+      if (enc.v !== 1) return true;
+      if (enc.cipher !== 'aes-256-gcm') return true;
+      if (!enc.kdf || enc.kdf.name !== 'scrypt') return true;
+      if (typeof enc.kdf.salt !== 'string' || !enc.kdf.salt) return true;
+      if (!enc.kdf.N || !enc.kdf.r || !enc.kdf.p) return true;
+      // Bounds (added in combined version): hostile file must not hang/OOM the page.
+      if (!Number.isInteger(enc.kdf.N) || enc.kdf.N < 1024 || enc.kdf.N > 1048576 || (enc.kdf.N & (enc.kdf.N - 1)) !== 0) return true;
+      if (!Number.isInteger(enc.kdf.r) || enc.kdf.r < 1 || enc.kdf.r > 32) return true;
+      if (!Number.isInteger(enc.kdf.p) || enc.kdf.p < 1 || enc.kdf.p > 16) return true;
+      if (enc.kdf.N * enc.kdf.r * enc.kdf.p > 4194304) return true;
+      if (typeof enc.iv !== 'string' || !enc.iv) return true;
+      if (typeof enc.tag !== 'string' || !enc.tag) return true;
+      if (typeof enc.ct !== 'string' || !enc.ct) return true;
+      return false;
+    }
+
+    async function decryptVault(enc, password, onProgress) {
+      var keyBytes = await scryptKey(password, b64decode(enc.kdf.salt),
+        enc.kdf.N, enc.kdf.r, enc.kdf.p, 32, onProgress);
+      var key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+      var data = b64decode(enc.ct), tag = b64decode(enc.tag);
+      var ctTag = new Uint8Array(data.length + tag.length);
+      ctTag.set(data, 0); ctTag.set(tag, data.length);
+      var plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64decode(enc.iv), additionalData: new TextEncoder().encode(VAULT_AAD), tagLength: 128 },
+        key, ctTag);
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    // ---- FLOP agent sealed wallet (wallet.sealed.json) — PBKDF2 mode ----
+    // Format: { v:1|2, salt, iv, ct (hex, 0x optional), ss58, iter }
+    // key = PBKDF2-HMAC-SHA256(password, salt, iter) -> AES-256-GCM, no AAD, tag appended to ct.
+    // v2 normalises the password to NFKC (v1 used the raw password). Plaintext = the mnemonic as plain text.
+    function hexDecode(s) {
+      s = String(s).replace(/\s+/g, '').replace(/^0x/i, '');
+      if (!s || s.length % 2 || /[^0-9a-fA-F]/.test(s)) throw new Error('bad hex');
+      var out = new Uint8Array(s.length / 2);
+      for (var i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
+      return out;
+    }
+    function sealedIter(enc) { return enc.iter === undefined ? 310000 : enc.iter; }
+    // true = NOT a sealed wallet (or unsafe). Bounds the iteration count so a hostile file cannot hang the page.
+    function sealedFormatError(enc) {
+      if (!enc || typeof enc !== 'object' || enc.format) return true;
+      if (enc.v !== undefined && enc.v !== 1 && enc.v !== 2) return true;
+      try {
+        if (hexDecode(enc.salt).length !== 16) return true;
+        if (hexDecode(enc.iv).length !== 12) return true;
+        if (hexDecode(enc.ct).length < 17) return true;
+      } catch (e) { return true; }
+      var it = sealedIter(enc);
+      if (typeof it !== 'number' || Math.floor(it) !== it || it < 100000 || it > 10000000) return true;
+      return false;
+    }
+    async function decryptSealed(enc, password) {
+      var v = enc.v === undefined ? 1 : enc.v;
+      var pwBytes = new TextEncoder().encode(v >= 2 ? password.normalize('NFKC') : password);
+      var base = await crypto.subtle.importKey('raw', pwBytes, 'PBKDF2', false, ['deriveKey']);
+      var key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: hexDecode(enc.salt), iterations: sealedIter(enc), hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: hexDecode(enc.iv) }, key, hexDecode(enc.ct));
+      return { mnemonic: new TextDecoder().decode(plain), passphrase: '' };
+    }
+
+    
+// ---- OpenSSL tar (deco.flop) ----
+async function decryptOpenSSL(data,password){
+  if(data.length<32||new TextDecoder().decode(data.slice(0,8))!=="Salted__")
+    throw new Error("Not an OpenSSL salted file (missing Salted__ header). Pick the original deco.flop backup, not a decrypted/re-saved copy.");
+  const salt=data.slice(8,16),ct=data.slice(16);
+  if(!ct.length||ct.length%16)throw new Error("Encrypted length looks wrong — file may be truncated/corrupted.");
+  if(!crypto||!crypto.subtle)throw new Error("WebCrypto unavailable here. Open this file directly in Chrome on Android and retry.");
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const der=new Uint8Array(await crypto.subtle.deriveBits(
+    {name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},base,384));
+  const key=await crypto.subtle.importKey("raw",der.slice(0,32),{name:"AES-CBC"},false,["decrypt"]);
+  try{return new Uint8Array(await crypto.subtle.decrypt({name:"AES-CBC",iv:der.slice(32,48)},key,ct))}
+  catch(e){throw new Error("Decryption failed — wrong password or corrupted file. Check exact password/caps and retry.")}
+}
+const tstr=(b,s,l)=>{let e=s;while(e<s+l&&b[e])e++;return new TextDecoder().decode(b.slice(s,e)).trim()};
+function parseTar(b){
+  const out=[];let off=0;
+  while(off+512<=b.length){
+    const blk=b.slice(off,off+512);
+    if(blk.every(x=>!x))break;
+    let n=tstr(blk,0,100);const pre=tstr(blk,345,155);if(pre)n=pre+"/"+n;
+    const sz=parseInt(tstr(blk,124,12)||"0",8),type=String.fromCharCode(blk[156]||48);
+    if(!n||isNaN(sz))throw new Error("Decrypted, but tar inside looks damaged at offset "+off+".");
+    if(type==="0"||type==="\0")out.push({name:n,size:sz,data:b.slice(off+512,off+512+sz)});
+    off+=512+Math.ceil(sz/512)*512;
+  }
+  if(!out.length)throw new Error("Decrypted, but no files found inside tar.");
+  return out;
+}
+
+// ---- DOM wiring ----
+const $=id=>document.getElementById(id);
+let bytes=null,name="";
+const status=(m,c)=>{$("status").textContent=m;$("status").className=c||""};
+const refresh=()=>{$("go").disabled=!((bytes||$("paste").value.trim())&&$("pw").value)};
+$("file").addEventListener("change",async e=>{
+  const f=e.target.files[0];bytes=null;
+  if(!f){$("info").textContent="No file chosen.";refresh();return}
+  try{bytes=new Uint8Array(await f.arrayBuffer());name=f.name;
+    $("info").textContent=f.name+" — "+f.size.toLocaleString()+" bytes";$("paste").value="";status("");
+  }catch(err){status("Could not read file: "+err.message,"err")}
+  refresh();
+});
+$("paste").addEventListener("input",refresh);
+$("pw").addEventListener("input",refresh);
+$("show").addEventListener("change",e=>{$("pw").type=e.target.checked?"text":"password"});
+async function copy(text,btn){
+  try{await navigator.clipboard.writeText(text)}
+  catch(e){const t=document.createElement("textarea");t.value=text;t.style.cssText="position:fixed;opacity:0";
+    document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}
+  const old=btn.textContent;btn.textContent="Copied ✓";setTimeout(()=>btn.textContent=old,1600);
+}
+function addEntry(title,meta,bodyEl,copyText){
+  const wrap=document.createElement("div");wrap.className="entry";
+  const head=document.createElement("div");head.className="head";
+  const h=document.createElement("h2");h.textContent=title;
+  const btn=document.createElement("button");btn.className="copy";btn.textContent="Copy";
+  btn.onclick=()=>copy(copyText,btn);head.append(h,btn);
+  const m=document.createElement("div");m.className="meta";m.textContent=meta;
+  wrap.append(head,m,bodyEl);$("results").appendChild(wrap);
+}
+function addText(title,meta,text){
+  const pre=document.createElement("pre");pre.textContent=text;addEntry(title,meta,pre,text);
+}
+$("clear").addEventListener("click",()=>{
+  $("results").innerHTML="";$("detected").textContent="";$("rcard").classList.add("hidden");
+  $("pw").value="";$("pw").type="password";$("show").checked=false;
+  $("paste").value="";$("file").value="";bytes=null;name="";
+  $("info").textContent="No file chosen.";refresh();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText("").catch(()=>{});
+  status("Cleared. Decrypted contents and password removed from this page.","ok");
+});
+$("go").addEventListener("click",async()=>{
+  $("go").disabled=true;$("results").innerHTML="";$("rcard").classList.add("hidden");
+  const pw=$("pw").value;
+  try{
+    if(!crypto||!crypto.subtle)throw new Error("WebCrypto unavailable here. Open this file directly in Chrome on Android and retry.");
+    const pasted=$("paste").value.trim();
+    const data=pasted?new TextEncoder().encode(pasted):bytes;
+    if(!data)throw new Error("Pick a backup file or paste vault JSON first.");
+    const isOpenSSL=data.length>=16&&new TextDecoder().decode(data.slice(0,8))==="Salted__";
+    if(isOpenSSL){
+      status("Detected deco.flop (OpenSSL tar). Decrypting locally… PBKDF2 200,000 iterations can take a few seconds.");
+      const entries=parseTar(await decryptOpenSSL(data,pw));
+      $("detected").textContent="Opened: deco.flop — OpenSSL PBKDF2-SHA256 200,000 + AES-256-CBC, tar";
+      for(const en of entries)addText(en.name,en.size.toLocaleString()+" bytes",new TextDecoder().decode(en.data));
+    }else{
+      let enc;try{enc=JSON.parse(new TextDecoder().decode(data).trim())}
+      catch(e){throw new Error("Not a recognised backup: no Salted__ header and not valid JSON. Pick the original backup file.")}
+      const kind=!vaultFormatError(enc)?"vault":(!sealedFormatError(enc)?"sealed":null);
+      if(!kind)throw new Error("Not a ghostbird-vault v1 or FLOP sealed wallet file, or parameters out of safe bounds / file corrupted.");
+      status(kind==="vault"?"Detected ghostbird-vault v1. Deriving key with scrypt — a few seconds…":"Detected FLOP sealed wallet. Deriving key with PBKDF2 — a moment…");
+      await new Promise(r=>setTimeout(r,30));
+      const plain=kind==="vault"
+        ?await decryptVault(enc,pw,f=>status("Deriving key with scrypt — "+Math.round(f*100)+"%"))
+        :await decryptSealed(enc,pw);
+      const mnemonic=typeof plain.mnemonic==="string"?plain.mnemonic.trim():"";
+      if(!mnemonic)throw new Error("Decrypted, but no mnemonic inside.");
+      const passphrase=typeof plain.passphrase==="string"?plain.passphrase:"";
+      $("detected").textContent=kind==="vault"
+        ?"Opened: ghostbird-vault v1 (scrypt + AES-256-GCM)"
+        :"Opened: FLOP sealed wallet v"+(enc.v===undefined?1:enc.v)+" (PBKDF2-SHA256 "+sealedIter(enc)+" + AES-256-GCM)"+(enc.ss58!==undefined?", ss58="+enc.ss58:"");
+      const words=document.createElement("div");words.className="words";
+      mnemonic.split(/\s+/).forEach((w,i)=>{
+        const s=document.createElement("span"),n=document.createElement("i");
+        n.textContent=(i+1)+".";s.append(n,document.createTextNode(w));words.appendChild(s);
+      });
+      addEntry("Seed phrase","Write it down on paper, in order",words,mnemonic);
+      addText("Passphrase (25th word)",passphrase?"Set on this wallet":"None",passphrase||"None — no passphrase.");
+    }
+    $("rcard").classList.remove("hidden");
+    status("✅ Decrypted"+(name?" "+name:"")+". Keep private — clear when done.","ok");
+    $("rcard").scrollIntoView({behavior:"smooth"});
+  }catch(e){status("❌ "+(e&&e.message?e.message:"Wrong password or corrupted file."),"err")}
+  refresh();
+});
+</script></body></html>
