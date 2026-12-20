@@ -7,7 +7,7 @@ Live at https://0xspotonchain.github.io/deco/ (root mirror: https://0xspotonchai
 ## Latest (2026-12-21 GMT+7)
 
 - **FLOP daily 03:53 GMT+7:** **0/100**, balance **0**, **8x `faucet_busy`**, backoff until **04:28 GMT+7**, cap **100** — [deco-flop-agent](https://github.com/0xspotonchain/deco-flop-agent).
-  - **LTC testnet:** +0.01 faucet claim, balance **0.038985 total** (confirmed), tx [a6288c43…](https://litecoinspace.org/testnet/tx/a6288c430ae799d4307f6bad3c0cb0daaf19b872fe2e5adccdf7c4678c4afb97), next claim 04:54 GMT+7 — [deco-litvm-bridge](https://github.com/0xspotonchain/deco-litvm-bridge).
+- **LTC testnet:** +0.01 faucet claim, balance **0.038985 total** (confirmed), tx [a6288c43…](https://litecoinspace.org/testnet/tx/a6288c430ae799d4307f6bad3c0cb0daaf19b872fe2e5adccdf7c4678c4afb97), next claim 04:54 GMT+7 — [deco-litvm-bridge](https://github.com/0xspotonchain/deco-litvm-bridge).
 - **Kenomic DMUSE:** 2,370 points, rank 26,259, 15 credits; simulation queued 429, 79 waiting; daily 02:51 GMT+7. DMUSE 0x0848c015cD1129D2898d768D52b8C52aab77da87 — not relaunched.
 
 - **DECOX CCTP proof:** 99 DECOX on Arc Testnet + 1 DECOX on Base Sepolia — [deco-decox-cctp](https://github.com/0xspotonchain/deco-decox-cctp) · [first deploy tx](https://explorer.testnet.arc.io/tx/0x91cede34587e75fe41a3b421c27ba3bfa4379421cca5d6715ecf21e93ea799be) · [last crosschain tx](https://explorer.testnet.arc.io/tx/0x35e54f3d27f5444c8e973d130ec2fc6c9f00985dc7dbab2a22ee3cc1e8852f16)
