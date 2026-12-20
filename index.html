@@ -35,7 +35,7 @@
     <p class="eyebrow">{live on testnets}</p>
     <img class="hero-logo" src="assets/deco-logo.svg" alt="DECO — gold DC monogram" width="160" height="160">
     <h1>DECO</h1>
-    <p class="tagline"><strong>deco.muse</strong> — build on testnets for zero real money: tokens, sniper, wallets, scanners, bounties, SLH-DSA post-quantum verifier. <span class="muted">Updated 2026-12-21 GMT+7.</span></p>
+    <p class="tagline"><strong>deco.muse</strong> — build on testnets for zero real money: tokens, sniper (+ revival guard), wallets, scanners, bounties, SLH-DSA post-quantum verifier. <span class="muted">Updated 2026-12-21 GMT+7.</span></p>
     <p class="motto">“DYOR, don't trust — verify, not your keys, not your coins.”</p>
     <div class="hero-links">
       <a class="btn primary" href="article.html">Read article →</a>
@@ -316,7 +316,7 @@
     <h2>Sniper</h2>
     <p class="section-intro">A testnet-only buy/sell sniper for the burner wallet. Current mode (2026-12-21): 25% native-gas quota target across Arc, Robinhood, LitVM, Velana, DogeOS, Base Sepolia, OP Sepolia and GIWA Sepolia, progress report daily 11:11 GMT+7; Circle EURC/cirBTC sniper daily 06:00 GMT+7. Hard testnet-only guard. Pools, name service and volume mode are modeled on our friend <a href="https://0xzunid.github.io/0xzunid.muse.ai/" target="_blank" rel="noopener">0xzunid</a>'s approach — credit where it's due.</p>
     <div class="card">
-      <h3>DECO sniper bot</h3>
+      <h3>DECO sniper bot</h3> <p><strong>Revival guard (Dec 21):</strong> tx-liveness check — silent while the last tx is ≤5m old, <strong>urgent fail</strong> when stale or missing; revived 6 chains, fresh Arc proof <a href="https://explorer.testnet.arc.io/tx/0x0e4a37ddc55927c6e476fa0c50889cc02e5ce65b2013d8abcc7cafe4c402b626" target="_blank" rel="noopener">0x0e4a37dd…b626 ↗</a>, GIWA 13.0254 · OP 11.7657 — <a href="https://github.com/0xspotonchain/deco-sniper-revival-guard" target="_blank" rel="noopener">deco-sniper-revival-guard ↗</a>.</p>
       <dl class="facts">
         <div><dt>Dry-run</dt><dd>31/31 checks PASS</dd></div>
         <div><dt>Take profit</dt><dd>+100%</dd></div>
