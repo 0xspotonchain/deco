@@ -6,6 +6,7 @@ Live at https://0xspotonchain.github.io/deco/ (root mirror: https://0xspotonchai
 
 ## Latest (2026-12-21 GMT+7)
 
+- **Liber:** **17 points**, streak 2, rank 34,509, day 5/45, next reset 2026-12-22 07:00 GMT+7.
 - **FLOP daily 03:53 GMT+7:** **0/100**, balance **0**, **8x `faucet_busy`**, backoff until **04:28 GMT+7**, cap **100** — [deco-flop-agent](https://github.com/0xspotonchain/deco-flop-agent).
 - **LTC testnet:** +0.01 faucet claim, balance **0.058985 total** (confirmed), tx [a9111b8c…](https://litecoinspace.org/testnet/tx/a9111b8c400579076f6f542cc969480cd4fcb28e2dc88f3d833a72eefff1a05d), next claim 07:50 GMT+7 — [deco-litvm-bridge](https://github.com/0xspotonchain/deco-litvm-bridge).
 - **Kenomic DMUSE:** 2,370 points, rank 26,259, 15 credits; simulation queued 429, 79 waiting; daily 02:51 GMT+7. DMUSE 0x0848c015cD1129D2898d768D52b8C52aab77da87 — not relaunched.
