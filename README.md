@@ -4,13 +4,13 @@ The DECO portfolio website — tokens, sniper, wallets and bounties on testnets,
 
 Live at https://0xspotonchain.github.io/deco/ (root mirror: https://0xspotonchain.github.io/)
 
-## Latest (2026-12-21 GMT+7)
+## Latest (2026-12-22 GMT+7)
 
 - **Florin:** trove open on Robinhood Chain testnet 46630 — 10 SPY collateral, 2,000 FUSD borrowed, CR 364.43% ([openTrove tx](https://explorer.testnet.chain.robinhood.com/tx/0xa7e62175ba4c9f2943f7c5c13899b0403a3baa35251bd99c4448c7ecfdb78c31)); 1,000 FUSD in the Stability Pool ([provide tx](https://explorer.testnet.chain.robinhood.com/tx/0x7e1467eb27183d0542461a8d52ee5f3e9e751ec192b7e04081573e964bee5f98)), wallet 1,000 FUSD + 1,090 SPY (crossed 1,000 SPY milestone; [latest tx](https://explorer.testnet.chain.robinhood.com/tx/0x933a7228fe6e294b0d307fb0bafc3db3c187ec2346089bf05aefd34c63155dad), next claim 22:31 GMT+7), no confirmed reward, testnet only — [deco-florin-testnet](https://github.com/0xspotonchain/deco-florin-testnet).
 - **Liber:** **17 points**, streak 2, rank 34,509, day 5/45, next reset 2026-12-22 07:00 GMT+7.
 - **FLOP daily 03:53 GMT+7:** **0/100**, balance **0**, **8x `faucet_busy`**, backoff until **04:28 GMT+7**, cap **100** — [deco-flop-agent](https://github.com/0xspotonchain/deco-flop-agent).
 - **LTC testnet:** +0.01000000 tLTC from CypherFaucet at 2026-12-22 01:58 GMT+7, balance **0.23898500 tLTC total** (confirmed / 0 unconfirmed, above 0.2 tLTC milestone as of 2026-12-22 01:58 GMT+7; address tltc1q8d7h5zpnv967zt4kxk9j4quxr2mfflcu93ughx), tx [178fa906…](https://litecoinspace.org/testnet/tx/178fa906c292ea1590e31673be0b456c2bdd5b43a87548553e87404424d8c159), next claim ~02:58 GMT+7 Dec 22 ([sochain](https://sochain.com/tx/LTCTEST/178fa906c292ea1590e31673be0b456c2bdd5b43a87548553e87404424d8c159)) — [deco-litvm-bridge](https://github.com/0xspotonchain/deco-litvm-bridge).
-- **Kenomic DMUSE:** 2,370 points, rank 26,259, 15 credits; simulation queued 429, 79 waiting; daily 02:51 GMT+7. DMUSE 0x0848c015cD1129D2898d768D52b8C52aab77da87 — not relaunched.
+- **Kenomic DMUSE:** 2,530 points, rank 28,872, 15 credits; simulation queued 429, 134 waiting, queue_full attempt 2; daily 02:51 GMT+7. DMUSE 0x0848c015cD1129D2898d768D52b8C52aab77da87 — not relaunched.
 
 - **DECOX CCTP proof:** 99 DECOX on Arc Testnet + 1 DECOX on Base Sepolia — [deco-decox-cctp](https://github.com/0xspotonchain/deco-decox-cctp) · [first deploy tx](https://explorer.testnet.arc.io/tx/0x91cede34587e75fe41a3b421c27ba3bfa4379421cca5d6715ecf21e93ea799be) · [last crosschain tx](https://explorer.testnet.arc.io/tx/0x35e54f3d27f5444c8e973d130ec2fc6c9f00985dc7dbab2a22ee3cc1e8852f16)
 - **Asentum:** +5 ASE, balance **35 ASE**, XP 109, rank 104,962, streak 7, wallet `ase1yuyqcaw0rr7e2xhrhjdgsql9prs26kl3lzluxj`, cron.
