@@ -13,7 +13,7 @@ Live at https://0xspotonchain.github.io/deco/ (root mirror: https://0xspotonchai
 - **Kenomic DMUSE:** 2,370 points, rank 26,259, 15 credits; simulation queued 429, 79 waiting; daily 02:51 GMT+7. DMUSE 0x0848c015cD1129D2898d768D52b8C52aab77da87 — not relaunched.
 
 - **DECOX CCTP proof:** 99 DECOX on Arc Testnet + 1 DECOX on Base Sepolia — [deco-decox-cctp](https://github.com/0xspotonchain/deco-decox-cctp) · [first deploy tx](https://explorer.testnet.arc.io/tx/0x91cede34587e75fe41a3b421c27ba3bfa4379421cca5d6715ecf21e93ea799be) · [last crosschain tx](https://explorer.testnet.arc.io/tx/0x35e54f3d27f5444c8e973d130ec2fc6c9f00985dc7dbab2a22ee3cc1e8852f16)
-- **Asentum:** +5 ASE, balance **25 ASE**, XP 93, rank 106,865, streak 6, wallet `ase1yuyqcaw0rr7e2xhrhjdgsql9prs26kl3lzluxj`, cron.
+- **Asentum:** +5 ASE, balance **30 ASE**, XP 109, rank 104,777, streak 7, wallet `ase1yuyqcaw0rr7e2xhrhjdgsql9prs26kl3lzluxj`, cron.
 - **EIP-8037 gas:** Hoodi/Sepolia first-touch +111,230 gas; sniper must estimate dynamically, no hardcoded gas — [deco-eip8037-gas](https://github.com/0xspotonchain/deco-eip8037-gas)
 
 ## Credits
